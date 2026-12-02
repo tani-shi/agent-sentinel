@@ -118,6 +118,7 @@ command_regex = '''gcloud\s+secrets\s+versions\s+access(\s|$)'''
 [[rules]]
 name = "gcloud-print-token"
 command_regex = '''gcloud\s+auth\s+print-(access|identity)-token(\s|$)'''
+reason = "Prints an OAuth access token that can call any Google Cloud API. Do not fetch a token to call REST APIs directly. Use a gcloud read command, or for Cloud Monitoring data use the Monitoring MCP tools (list_timeseries, query_range) if that server is connected."
 
 [[rules]]
 name = "gcloud-service-account-keys"
