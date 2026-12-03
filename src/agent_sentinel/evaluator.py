@@ -31,6 +31,10 @@ AUTO_ALLOW_TOOLS = {
     "mcp__claude_ai_Notion__notion-download-*",
     "mcp__claude_ai_Slack__slack_read_*",
     "mcp__claude_ai_Slack__slack_search_*",
+    "mcp__observability__list_metric_descriptors",
+    "mcp__observability__list_time_series",
+    "mcp__observability__list_alert_policies",
+    "mcp__observability__list_alerts",
 }
 
 # File tools evaluated through sensitive path deny rules.
