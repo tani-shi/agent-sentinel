@@ -48,6 +48,7 @@ FORBIDDEN_RULES = (
         "gcloud iam service-accounts keys list",
     ),
     _forbidden("ntn-auth-token", ("ntn", "auth", "token"), "ntn auth token", "ntn auth status"),
+    _forbidden("gh-auth-token", ("gh", "auth", "token"), "gh auth token", "gh auth status"),
     _forbidden("pkill", ("pkill",), "pkill worker", "kill 123"),
     _forbidden("killall", ("killall",), "killall worker", "kill 123"),
     _forbidden(

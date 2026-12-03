@@ -9,7 +9,6 @@ env_template_suffixes = "example|sample|template|dist"
 # `gcloud` and an optional release track. Defined under the same name in
 # allow.toml and deny.toml so both place the verb after the same prefix.
 gcloud_track = '''gcloud(\s+(alpha|beta|preview))?+'''
-
 # --- Command Deny Rules ---
 
 # The only root-deletion check an unparseable command gets, so it tolerates flags
@@ -130,6 +129,13 @@ command_regex = '''gcloud\s+iam\s+service-accounts\s+keys\s+create(\s|$)'''
 name = "ntn-auth-token"
 command_regex = '''ntn\s+auth\s+token(\s|$)'''
 
+# gh authenticates its own requests; only a command that prints the token needs
+# these forms.
+[[rules]]
+name = "gh-auth-token"
+command_regex = '''gh\s+auth\s+(token(\s|$)|status(?=\s)(?=.*\s(--show-token(=|\s|$)|-[a-zA-Z]*t[a-zA-Z]*(\s|$))))'''
+reason = "Prints the GitHub token. gh commands authenticate themselves, so call `gh api` or another gh subcommand instead of passing the token to a different tool."
+
 # The AWS analogues of gcloud-secrets-access / gcloud-print-token. The allow
 # rule `aws-read` waves through anything whose verb starts with `get`, so
 # without these the same credentials the `aws-dir` path rule protects would be
@@ -164,6 +170,16 @@ reason = "Cloud CLI writes are run by the user, not the agent. Show the exact co
 name = "gcloud-mutate"
 command_regex = '''\A\s*@gcloud_track@\s+(?!(config|auth|components|emulators|help)\s)(storage\s+(rm|cp|mv|rsync)|((?!(list|describe|read|tail|search|lookup|wait|(list|describe|get)-[\w-]+)\s)[a-z][\w-]*\s+)+?((create|delete|update|set|add|remove)(-[\w-]+)?|deploy|submit|run|import|export|enable|disable|reset|start|stop|resize|move|restore|cancel|approve|deny|revoke|bind|unbind|attach|detach|push|promote|rollback|abort|suspend|resume|patch|destroy|publish|ssh|scp))(\s|$)'''
 reason = "Cloud CLI writes are run by the user, not the agent. Show the exact command and ask the user to run it themselves (in Claude Code: `! <command>`)."
+
+# --- GitHub CLI Writes ---
+
+# Triggers (`workflow run`, `run rerun|cancel`), `gh api`, and local-only groups
+# (auth, config, extension, codespace, …) are left to the host reviewer, as is a
+# write the verb lists miss.
+[[rules]]
+name = "gh-mutate"
+command_regex = '''\A\s*gh\s+(pr\s+(create|new|edit|ready|update-branch|comment|review|merge|close|reopen|lock|unlock|revert)|issue\s+(create|new|edit|comment|close|reopen|delete|lock|unlock|pin|unpin|transfer|develop(?!(?s:.*)\s(--list|-l)(\s|$)))|discussion\s+(create|edit|comment)|release\s+(create|new|edit|delete|delete-asset|upload)|repo\s+(create|new|delete|fork|rename|archive|unarchive|edit|(deploy-key|autolink)\s+(add|create|delete))|workflow\s+(enable|disable)|(run|cache)\s+delete|label\s+(create|edit|delete|clone)|(secret|variable)\s+(set|delete|remove)|gist\s+(create|new|edit|delete|rename)|project\s+(create|edit|delete|close|copy|link|unlink|mark-template|item-(add|create|edit|delete|archive)|field-(create|delete))|(ssh-key|gpg-key)\s+(add|delete)|skill\s+publish)(\s|$)'''
+reason = "GitHub writes are run by the user, not the agent. Show the exact command and ask the user to run it themselves (in Claude Code: `! <command>`). For a multi-line body, write it to a file and pass `--body-file`."
 
 # --- Process Signals (broadcast / pattern-match) ---
 

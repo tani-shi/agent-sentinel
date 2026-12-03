@@ -174,8 +174,8 @@ class TestDenyRules:
     def test_loop_keywords_in_heredoc_body_not_denied(self):
         commit = 'git commit -m "$(cat <<EOF\nwhile loop removed from poller\nEOF\n)"'
         assert evaluate_command(commit)[0] != "deny"
-        pr = 'gh pr create --body "$(cat <<EOF\nretry until healthy\nEOF\n)"'
-        assert evaluate_command(pr)[0] != "deny"
+        run = 'gh workflow run x.yml -f note="$(cat <<EOF\nretry until healthy\nEOF\n)"'
+        assert evaluate_command(run)[0] != "deny"
 
     def test_mkfs(self):
         assert match_deny("mkfs.ext4 /dev/sda1") is not None
@@ -332,6 +332,46 @@ class TestDenyRules:
         assert match_deny("aws sts get-caller-identity") is None
         assert match_deny("aws secretsmanager list-secrets") is None
         assert match_deny("aws configure list") is None
+
+    # --- GitHub CLI writes ---
+    def test_gh_auth_token(self):
+        assert match_deny("gh auth token") is not None
+        assert match_deny("gh auth status --show-token") is not None
+        assert match_deny("gh auth status -at") is not None
+        assert match_deny("gh auth status --show-token=true") is not None
+        assert match_deny("gh auth status") is None
+
+    def test_gh_mutate(self):
+        assert match_deny("gh pr create") is not None
+        assert match_deny("gh pr merge 123") is not None
+        assert match_deny("gh pr close 123") is not None
+        assert match_deny("gh issue create") is not None
+        assert match_deny("gh issue comment 123") is not None
+        assert match_deny("gh release create v1.0") is not None
+        assert match_deny("gh release delete v1.0") is not None
+        assert match_deny("gh repo create myrepo") is not None
+        assert match_deny("gh repo delete myrepo") is not None
+        assert match_deny("gh repo fork owner/repo") is not None
+        assert match_deny("gh workflow disable my-workflow.yml") is not None
+        assert match_deny("gh workflow enable my-workflow.yml") is not None
+
+    def test_gh_trigger_and_local_not_denied(self):
+        assert match_deny("gh workflow run deploy.yml") is None
+        assert match_deny("gh run rerun 123") is None
+        assert match_deny("gh pr checkout 123") is None
+        assert match_deny("gh pr view 123") is None
+        assert match_deny("gh issue develop 123 --list") is None
+
+    def test_gh_group_level_repo_flag(self):
+        assert match_deny("gh pr -R o/r create") is not None
+        assert match_deny("gh pr --repo=o/r merge 1") is not None
+        assert match_allow("gh pr -R o/r list") is not None
+
+    def test_leading_assignment_does_not_hide_a_denied_command(self):
+        assert match_deny("GH_TOKEN=x gh pr create") is not None
+        assert match_deny("AWS_PROFILE=prod aws s3 rm s3://b/k") is not None
+        assert match_deny("FOO='a b' BAR=1 sudo id") is not None
+        assert evaluate_command("AWS_PROFILE=prod aws s3 ls")[0] == "defer"
 
     # --- Cloud CLI writes ---
     def test_gcloud_mutate(self):
@@ -587,7 +627,6 @@ class TestAllowRules:
 
     def test_gh_read(self):
         assert match_allow("gh status") is not None
-        assert match_allow("gh api repos/owner/repo") is not None
         assert match_allow("gh search code query") is not None
 
     def test_gh_subcommand_read(self):
@@ -1203,27 +1242,6 @@ class TestDeferRules:
         assert match_defer("docker push myimage") is not None
         assert match_defer("docker push myregistry/myimage:latest") is not None
 
-    # --- GitHub mutation operations ---
-    def test_gh_mutate(self):
-        assert match_defer("gh pr create") is not None
-        assert match_defer("gh pr merge 123") is not None
-        assert match_defer("gh pr close 123") is not None
-        assert match_defer("gh issue create") is not None
-        assert match_defer("gh issue comment 123") is not None
-
-    def test_gh_release(self):
-        assert match_defer("gh release create v1.0") is not None
-        assert match_defer("gh release delete v1.0") is not None
-
-    def test_gh_repo_mutate(self):
-        assert match_defer("gh repo create myrepo") is not None
-        assert match_defer("gh repo delete myrepo") is not None
-        assert match_defer("gh repo fork owner/repo") is not None
-
-    def test_gh_api_mutate(self):
-        assert match_defer("gh api repos/o/r -X POST") is not None
-        assert match_defer("gh api repos/o/r --method DELETE") is not None
-
     def test_ntn_mutate(self):
         assert match_defer("ntn pages create --content x") is not None
         assert match_defer("ntn pages edit abc --content x") is not None
@@ -1242,12 +1260,16 @@ class TestDeferRules:
         assert match_defer("ntn datasources query ds-1") is None
         assert match_defer("ntn whoami") is None
 
-    def test_gh_workflow_mutate(self):
+    def test_gh_trigger(self):
         assert match_defer("gh workflow run 141935446 --ref main") is not None
         assert match_defer("gh workflow run deploy.yml") is not None
-        assert match_defer("gh workflow disable my-workflow.yml") is not None
-        assert match_defer("gh workflow enable my-workflow.yml") is not None
-        assert match_defer("gh workflow delete my-workflow.yml") is not None
+        assert match_defer("gh run rerun 123") is not None
+        assert match_defer("gh run cancel 123") is not None
+
+    def test_gh_api(self):
+        assert match_defer("gh api repos/o/r") is not None
+        assert match_defer("gh api repos/o/r -X POST") is not None
+        assert evaluate_command("gh api repos/o/r/issues -f title=x")[0] == "defer"
 
     # --- git push force ---
     def test_git_push_force(self):
@@ -2187,8 +2209,8 @@ class TestEvaluateCommand:
     def test_bash_c_benign_script_still_allowed(self):
         assert evaluate_command('bash -c "git status"')[0] == "allow"
 
-    def test_bash_c_mutation_script_defers(self):
-        assert evaluate_command('bash -c "gh pr comment 1 --body x"')[0] == "defer"
+    def test_bash_c_mutation_script_denied(self):
+        assert evaluate_command('bash -c "gh pr comment 1 --body x"')[0] == "deny"
 
     def test_busy_wait_noop_via_for_loop_denied(self):
         # busy-wait-noop still fires for a no-op body under an allowed for-loop.

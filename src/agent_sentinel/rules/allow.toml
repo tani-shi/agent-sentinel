@@ -309,11 +309,11 @@ command_regex = '''^\s*docker-compose\s+(ps|logs|config|images|events|top|versio
 
 [[rules]]
 name = "gh-read"
-command_regex = '''^\s*gh\s+(status|api|search)(\s|$)'''
+command_regex = '''^\s*gh\s+(status|search)(\s|$)'''
 
 [[rules]]
 name = "gh-subcommand-read"
-command_regex = '''^\s*gh\s+\S+\s+(list|view|get|status|diff|check|watch|search|verify|logs|ports|token|trusted-root|gitignore|license|field-list|item-list)(\s|$)'''
+command_regex = '''^\s*gh\s+\S+\s+(list|view|get|status|diff|check|watch|search|verify|logs|ports|trusted-root|gitignore|license|field-list|item-list)(\s|$)'''
 
 [[rules]]
 name = "gh-pr-checks"

@@ -112,7 +112,7 @@ rule files (and tests) directly.
 
    [[rules]]
    name = "gh-read"
-   command_regex = '''^\s*gh\s+(status|api|search)(\s|$)'''
+   command_regex = '''^\s*gh\s+(status|search)(\s|$)'''
 
    [[rules]]
    name = "gh-subcommand-read"

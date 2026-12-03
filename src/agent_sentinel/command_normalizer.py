@@ -511,6 +511,40 @@ def _strip_executable_paths(command: str) -> str:
     return " ".join(tokens)
 
 
+# Options a program also accepts between its command group and the verb
+# (`gh pr -R owner/repo create`). gh's `-H` is left out: after `api` it is a
+# request header, not the hostname.
+_GROUP_VALUE_OPTIONS: dict[str, frozenset[str]] = {"gh": frozenset({"-R", "--repo"})}
+
+
+def _strip_group_options(tokens: list[str], flags: frozenset[str]) -> list[str]:
+    """``tokens[0]`` is the command group; drop ``flags`` and their values that
+    directly follow it."""
+    i = 1
+    while i < len(tokens):
+        tok = tokens[i]
+        if tok in flags and i + 1 < len(tokens):
+            i += 2
+        elif tok.startswith("--") and tok.split("=", 1)[0] in flags and "=" in tok:
+            i += 1
+        else:
+            break
+    return tokens[:1] + tokens[i:]
+
+
+_LEADING_ASSIGNMENTS = re.compile(
+    r"""\s*(?:[A-Za-z_]\w*=(?:'[^']*'|"(?:[^"\\]|\\.)*"|[^\s'"])*\s+)+(?=\S)"""
+)
+
+
+def strip_leading_assignments(command: str) -> str:
+    """Drop the ``NAME=value`` words before a command (``FOO=1 sudo id`` ->
+    ``sudo id``). Only deny matching may use the result: the assignment can
+    change what the command runs, so an allow must see it."""
+    match = _LEADING_ASSIGNMENTS.match(command)
+    return command[match.end() :] if match else command
+
+
 def _strip_prefix_options(command: str) -> str:
     """Strip per-command prefix options between a program and its subcommand.
 
@@ -546,7 +580,13 @@ def _strip_prefix_options(command: str) -> str:
     while i < len(tokens):
         tok = tokens[i]
         if not tok.startswith("-"):
-            out.extend(tokens[i:])
+            rest = tokens[i:]
+            group_flags = _GROUP_VALUE_OPTIONS.get(head)
+            if group_flags:
+                kept = _strip_group_options(rest, group_flags)
+                stripped_any = stripped_any or len(kept) != len(rest)
+                rest = kept
+            out.extend(rest)
             break
         if "=" in tok and tok.startswith("--"):
             opt_name = tok.split("=", 1)[0]

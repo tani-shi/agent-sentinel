@@ -144,27 +144,15 @@ command_regex = '''^\s*docker\s+(push|buildx\s+.*--push)(\s|$)'''
 name = "docker-compose-exec-run"
 command_regex = '''^\s*docker[\s-]+compose\s+(exec|run)(\s|$)'''
 
-# --- GitHub Mutations ---
+# --- GitHub Triggers ---
 
 [[rules]]
-name = "gh-mutate"
-command_regex = '''^\s*gh\s+(pr|issue)\s+(create|close|merge|reopen|edit|comment|review)(\s|$)'''
+name = "gh-trigger"
+command_regex = '''^\s*gh\s+(workflow\s+run|run\s+(rerun|cancel)|agent-task\s+create)(\s|$)'''
 
 [[rules]]
-name = "gh-release"
-command_regex = '''^\s*gh\s+release\s+(create|delete|edit|upload)(\s|$)'''
-
-[[rules]]
-name = "gh-repo-mutate"
-command_regex = '''^\s*gh\s+repo\s+(create|delete|fork|rename|archive|edit)(\s|$)'''
-
-[[rules]]
-name = "gh-api-mutate"
-command_regex = '''^\s*gh\s+api\s+.*(-X|--method)\s+(POST|PUT|DELETE|PATCH)'''
-
-[[rules]]
-name = "gh-workflow-mutate"
-command_regex = '''^\s*gh\s+workflow\s+(run|disable|enable|delete)(\s|$)'''
+name = "gh-api"
+command_regex = '''^\s*gh\s+api(\s|$)'''
 
 # --- Git Force Push / Remote Deletion ---
 
@@ -333,7 +321,7 @@ name = "ntn-session-mutate"
 command_regex = '''^\s*ntn\s+(login|logout|update)(\s|$)'''
 
 # Raw `ntn api` calls carrying a write signal: an explicit mutating method, an
-# inline body (-d/--data*), or a file upload (--file). Mirrors gh-api-mutate.
+# inline body (-d/--data*), or a file upload (--file).
 [[rules]]
 name = "ntn-api-mutate"
 command_regex = '''^\s*ntn\s+api\s+(?=.*((-X|--method)\s+(POST|PUT|DELETE|PATCH)|(-d|--data)\S*\s|--file\s))'''

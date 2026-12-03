@@ -566,15 +566,15 @@ class TestExternalImpactCommands:
         assert decision == "deny"
         assert stage == "RULE_DENY"
 
-    def test_gh_pr_create_defers(self):
+    def test_gh_pr_create_denied(self):
         hook_input = {
             "tool_name": "Bash",
             "tool_input": {"command": "gh pr create --title test"},
             "cwd": "/tmp",
         }
         decision, reason, stage = evaluate(hook_input)
-        assert decision == "defer"
-        assert stage == "RULE_DEFER"
+        assert decision == "deny"
+        assert stage == "RULE_DENY"
 
 
 class TestUnknownTool:

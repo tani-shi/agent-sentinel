@@ -11,7 +11,12 @@ from importlib import resources
 from typing import Any, Literal, NamedTuple
 
 from agent_sentinel import deletion_scope, paths
-from agent_sentinel.command_normalizer import normalization_trace, normalize_for_matching, tokenize
+from agent_sentinel.command_normalizer import (
+    normalization_trace,
+    normalize_for_matching,
+    strip_leading_assignments,
+    tokenize,
+)
 
 
 @dataclass
@@ -147,8 +152,14 @@ def _match_command_rules(rules: list[Rule], command: str, live: str | None = Non
 
 
 def match_deny(command: str, live: str | None = None) -> Rule | None:
-    """Check if command matches any deny rule."""
-    return _match_command_rules(get_deny_rules().command_rules, command, live)
+    """Check if command matches any deny rule, with or without the variable
+    assignments in front of it."""
+    rules = get_deny_rules().command_rules
+    matched = _match_command_rules(rules, command, live)
+    if matched:
+        return matched
+    bare = strip_leading_assignments(command)
+    return _match_command_rules(rules, bare, live) if bare != command else None
 
 
 def match_allow(command: str) -> Rule | None:
