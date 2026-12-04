@@ -138,6 +138,10 @@ Around the redirect:
 
 `aws` and `gcloud` commands whose verb creates, changes, or deletes a resource are denied with a message telling the agent to hand the exact command to the user. The verb lists cover common writes only; a write they miss, and any `gsutil` or `bq` command, defers to the host reviewer. Reads are allowed. Those whose operation name marks them as printing a credential, decrypting a value, or writing a local file defer instead; the filter goes by name and is not exhaustive.
 
+### GitHub CLI writes
+
+`gh` commands that create, change, or delete something on GitHub are denied the same way. Commands that only trigger or stop a run (`gh workflow run`, `gh run rerun`, `gh run cancel`), every `gh api` call, and local-only groups such as `auth`, `config`, `extension`, and `codespace` defer. `gh auth token` is denied: it prints the token.
+
 ### Recursive deletion
 
 | Target | Decision |
