@@ -144,7 +144,11 @@ command_regex = '''^\s*docker\s+(push|buildx\s+.*--push)(\s|$)'''
 name = "docker-compose-exec-run"
 command_regex = '''^\s*docker[\s-]+compose\s+(exec|run)(\s|$)'''
 
-# --- GitHub Triggers ---
+# --- GitHub ---
+
+[[rules]]
+name = "gh-mutate"
+command_regex = '''^\s*gh\s+(pr\s+(create|new|edit|ready|update-branch|comment|review|merge|close|reopen|lock|unlock|revert)|issue\s+(create|new|edit|comment|close|reopen|delete|lock|unlock|pin|unpin|transfer|develop(?!(?s:.*)\s(--list|-l)(\s|$)))|discussion\s+(create|edit|comment)|release\s+(create|new|edit|delete|delete-asset|upload)|repo\s+(create|new|delete|fork|rename|archive|unarchive|edit|(deploy-key|autolink)\s+(add|create|delete))|workflow\s+(enable|disable)|(run|cache)\s+delete|label\s+(create|edit|delete|clone)|(secret|variable)\s+(set|delete|remove)|gist\s+(create|new|edit|delete|rename)|project\s+(create|edit|delete|close|copy|link|unlink|mark-template|item-(add|create|edit|delete|archive)|field-(create|delete))|(ssh-key|gpg-key)\s+(add|delete)|skill\s+publish)(\s|$)'''
 
 [[rules]]
 name = "gh-trigger"
