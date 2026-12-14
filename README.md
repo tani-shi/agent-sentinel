@@ -140,7 +140,7 @@ Around the redirect:
 
 ### GitHub CLI writes
 
-`gh` commands that create, change, or delete something on GitHub are denied the same way. Commands that only trigger or stop a run (`gh workflow run`, `gh run rerun`, `gh run cancel`), every `gh api` call, and local-only groups such as `auth`, `config`, `extension`, and `codespace` defer. `gh auth token` is denied: it prints the token.
+`gh` commands that write to GitHub, and every `gh api` call, defer to the host reviewer. `gh auth token` is denied: it prints the token.
 
 ### Recursive deletion
 
